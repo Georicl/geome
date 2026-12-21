@@ -37,7 +37,7 @@ dependencies = [
   "zarr>=3.4,<3.5",  # batched store reads use zarr internals (geome/_annbatch.py, theislab/geome#75)
   "zarrs",           # GraphDataset reads stores through the zarrs codec pipeline
 ]
-optional-dependencies.annchain = [ "annchain-anndata; python_version>='3.13'" ] # the geome:graph_datasets step
+optional-dependencies.annchain = [ "annchain>=0.13; python_version>='3.13'" ] # the geome:graph_datasets step
 urls.Documentation = "https://geome.readthedocs.io/"
 urls.Homepage = "https://github.com/theislab/geome"
 urls.Source = "https://github.com/theislab/geome"

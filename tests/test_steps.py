@@ -1,13 +1,12 @@
 import pytest
 import torch
 
-pytest.importorskip("annchain_anndata")  # geome[annchain], Python >= 3.13
+pytest.importorskip("annchain")  # geome[annchain], Python >= 3.13
 
-from annchain import InputPaths, Plan, PlanError
+from annchain_core import InputPaths, Plan, PlanError
 from anndata.acc import A
 
 from geome import GraphDataset
-from geome._steps import graph_datasets
 
 BY = ["split", "sample"]
 
@@ -22,13 +21,18 @@ def _same(a: GraphDataset, b: GraphDataset):
 def test_a_plan_gives_the_datasets_of_each_split(store):
     params = {"by": [["obs", "sample"]], "split_key": ["obs", "split"], "y": ["obs", "ct"]}
     load = {"step": "anndata:load", "inputs": {"source": "source"}, "backed": [["layers", None]]}
-    out = Plan(
-        {"source": InputPaths(store)}, [load, {"step": "geome:graph_datasets", "inputs": {"adata": "adata"}, **params}]
-    ).run()
+    step = {"step": "geome:graph_datasets", "inputs": {"adata": "adata"}, **params}
+    out = Plan({"source": InputPaths(store)}, [load, step], returns=dict.fromkeys(("train", "val", "test"))).run()
 
     for split in ("train", "val", "test"):
         _same(out[split], GraphDataset(store, by=BY, y="ct", split=split, split_key="split"))
     assert out["train"]._batched("X")  # a backed AnnData is read in batches, as its store is
+
+
+def graph_datasets(adata, **params) -> dict:
+    """The step's outputs, run alone in a plan (annchain runs steps only in plans)."""
+    step = {"step": "geome:graph_datasets", "inputs": {"adata": "adata"}, **params}
+    return Plan({"adata": adata}, [step], returns=dict.fromkeys(("train", "val", "test"))).run()
 
 
 def test_node_attrs_take_an_array_or_a_list_of_obs_columns(adata):
